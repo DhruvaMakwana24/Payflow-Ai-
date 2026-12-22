@@ -340,7 +340,7 @@ The following capabilities may be introduced in later versions:
 - Multi-currency exchange-rate handling.
 - Supplier performance analytics.
 - SAP integration.
-- Cloud document storage such as Amazon S3.
+- Cloud document storage such as Amazon S3.docker ps
 - More advanced role-based access control.
 
 ## 8. Database Design Summary
