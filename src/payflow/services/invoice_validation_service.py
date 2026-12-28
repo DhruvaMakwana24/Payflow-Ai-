@@ -65,6 +65,7 @@ def validate_invoice(invoice_id: int):
                 })
                 # Step 7: Save exception in database
                 create_exception(
+                    db=db,
                     invoice_id=invoice_id,
                     exception_type="INVOICE_QUANTITY_EXCEEDS_RECEIVED",
                     severity="HIGH",
@@ -78,6 +79,12 @@ def validate_invoice(invoice_id: int):
                invoice.status = "ON_HOLD"
                db.commit()    
         return validation_results
+          
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
+  
