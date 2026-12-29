@@ -5,6 +5,8 @@ from payflow.core.database import SessionLocal
 from payflow.models.invoice import Invoice
 from payflow.services.goods_receipt_service import get_receipt_summary
 from payflow.services.exception_service import create_exception
+
+
 def validate_invoice(invoice_id: int):
 
     db = SessionLocal()
@@ -49,6 +51,12 @@ def validate_invoice(invoice_id: int):
 
                 difference = invoiced_quantity - received_quantity
 
+                description = (
+                    f"Supplier invoiced {invoiced_quantity} units, "
+                    f"but only {received_quantity} units were received. "
+                    f"Difference: {difference} units."
+                )
+
                 validation_results.append({
                     "exception_type": "INVOICE_QUANTITY_EXCEEDS_RECEIVED",
                     "severity": "HIGH",
@@ -57,29 +65,26 @@ def validate_invoice(invoice_id: int):
                     "invoiced_quantity": invoiced_quantity,
                     "received_quantity": received_quantity,
                     "difference": difference,
-                    "description": (
-                        f"Supplier invoiced {invoiced_quantity} units, "
-                        f"but only {received_quantity} units were received. "
-                        f"Difference: {difference} units."
-                    )
+                    "description": description
                 })
-                # Step 7: Save exception in database
+
+                # Step 7: Add exception to current session
                 create_exception(
                     db=db,
                     invoice_id=invoice_id,
                     exception_type="INVOICE_QUANTITY_EXCEEDS_RECEIVED",
                     severity="HIGH",
-                    description=(
-                        f"Supplier invoiced {invoiced_quantity} units, "
-                        f"but only {received_quantity} units were received. "
-                        f"Difference: {difference} units."
-                    )
-                 )  
-            if validation_results:
-               invoice.status = "ON_HOLD"
-               db.commit()    
+                    description=description
+                )
+
+        # Step 8: Update invoice status
+        if validation_results:
+            invoice.status = "ON_HOLD"
+
+        # Step 9: Commit once
+        db.commit()
+
         return validation_results
-          
 
     except Exception:
         db.rollback()
@@ -87,4 +92,3 @@ def validate_invoice(invoice_id: int):
 
     finally:
         db.close()
-  
